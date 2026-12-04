@@ -43,7 +43,7 @@ networks:
 containers:
   # First, and the only container the outside world reaches (the shim's target).
   - name: gateway
-    image: "ghcr.io/heyailu/vault@sha256:992b71bf83176adc5db58a7857cc1880f677a22739c79d38b8bfc322d435fbb5"
+    image: "ghcr.io/heyailu/vault@sha256:65529fde1d9622879923990d7b02e725d3de4f8c081d99812f48e44126d0eeb1"
     memory: 2g
     env:
       - PORT: "8080"
@@ -68,7 +68,7 @@ containers:
 
   # Chat, tasks and email processing. Reachable only through the gateway.
   - name: core
-    image: "ghcr.io/heyailu/core@sha256:7bfa4973ed7f733d2bf1c96be846889f4db822cebb5b4d44294498bc45f6b648"
+    image: "ghcr.io/heyailu/core@sha256:8d2d5fa69b72f7739dc58eff6519230038cbfd173625ae123b7c8a55f3518d1d"
     memory: 5g
     env:
       - PORT: "8080"
