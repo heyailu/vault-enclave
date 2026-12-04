@@ -34,13 +34,16 @@ networks:
       - router-0.tinfoil.sh             # Tinfoil inference routers (the core verifies the one it uses)
       - inference.tinfoil.sh
       - api.tinfoil.sh                  # Tinfoil's public model price list, read daily
+      # The operator's alert when Tinfoil runs out of credit: a fixed title and description, never
+      # family data or text from a request, a model or an error (heyailu/ailu, app/core/internal/alert).
+      - api.incident.io
   # Closed: the gateway and the core reach each other here, and nothing else can.
   internal: {}
 
 containers:
   # First, and the only container the outside world reaches (the shim's target).
   - name: gateway
-    image: "ghcr.io/heyailu/vault@sha256:992b71bf83176adc5db58a7857cc1880f677a22739c79d38b8bfc322d435fbb5"
+    image: "ghcr.io/heyailu/vault@sha256:65529fde1d9622879923990d7b02e725d3de4f8c081d99812f48e44126d0eeb1"
     memory: 2g
     env:
       - PORT: "8080"
@@ -65,15 +68,18 @@ containers:
 
   # Chat, tasks and email processing. Reachable only through the gateway.
   - name: core
-    image: "ghcr.io/heyailu/core@sha256:7bfa4973ed7f733d2bf1c96be846889f4db822cebb5b4d44294498bc45f6b648"
+    image: "ghcr.io/heyailu/core@sha256:8d2d5fa69b72f7739dc58eff6519230038cbfd173625ae123b7c8a55f3518d1d"
     memory: 5g
     env:
       - PORT: "8080"
       - GATEWAY_URL: "http://gateway:8789"
       - DB_SCHEMA: "ailu_core"
+      # Production's own incident.io HTTP alert source (staging has another); not a secret.
+      - INCIDENT_IO_ALERT_SOURCE: "01M906R61ER1PCMSD6XF52KBCX"
     secrets:
       - CORE_DATABASE_URL      # the core's own database role, which can't read the gateway's tables
       - TINFOIL_API_KEY        # Tinfoil inference, billed per token; opens no family data
+      - INCIDENT_IO_ALERT_TOKEN  # sends alerts to that one incident.io source; opens no family data
     networks: [core-out, internal]
 
 shim:
