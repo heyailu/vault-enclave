@@ -26,6 +26,10 @@ networks:
       - api.resend.com                  # verification-code emails
       - ea-edubase-api-prod.azurewebsites.net   # England's public register of schools (GIAS), daily
       - schoolapps.org.uk               # Greenhouse Schools notification feeds (public, read-only)
+      # The S3 bucket SES writes forwarded email to (under mail/), which the gateway reads, seals and
+      # deletes. It also keeps attachments and forwarded email there, sealed for each family, under a/
+      # and i/. Only ciphertext leaves the enclave for it.
+      - ailu-inbound-prod.s3.eu-west-2.amazonaws.com
   core-out:
     egress: allowlist
     allow:
@@ -59,11 +63,18 @@ containers:
       # core's own calls (sealing and opening its records) on a separate port, only to callers
       # from the core's address.
       - CORE_URL: "http://core:8080"
+      # Forwarding: SES receives email for this domain and writes it to this bucket (eu-west-2).
+      - INBOUND_DOMAIN: "inbox.heyailu.com"
+      - INBOUND_S3_BUCKET: "ailu-inbound-prod"
     secrets:
       - VAULT_SIGNING_KEY      # Ed25519 key that signs access tokens
       - OPAQUE_SERVER_SETUP    # OPAQUE server key and OPRF seed; never stored in the database
       - DATABASE_URL
       - RESEND_API_KEY
+      # The ailu-inbound-prod IAM user's key: lists the bucket, reads and deletes under mail/, a/
+      # and i/, and writes only under a/ and i/. It reaches nothing else, and opens no family data.
+      - INBOUND_S3_ACCESS_KEY_ID
+      - INBOUND_S3_SECRET_ACCESS_KEY
     networks: [gateway-out, internal]
 
   # Chat, tasks and email processing. Reachable only through the gateway.
