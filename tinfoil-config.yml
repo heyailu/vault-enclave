@@ -47,7 +47,7 @@ networks:
 containers:
   # First, and the only container the outside world reaches (the shim's target).
   - name: gateway
-    image: "ghcr.io/heyailu/vault@sha256:1c833befc9076b333888f65bdeb196ff0334088175f76f774aeb0c6bc4ead1a8"
+    image: "ghcr.io/heyailu/vault@sha256:3f467c29d98c9ab362be83d1f355651b617f89d39dd880c1f93031a9f28ce77e"
     memory: 2g
     env:
       - PORT: "8080"
