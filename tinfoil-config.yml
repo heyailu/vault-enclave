@@ -47,7 +47,7 @@ networks:
 containers:
   # First, and the only container the outside world reaches (the shim's target).
   - name: gateway
-    image: "ghcr.io/heyailu/vault@sha256:45f1084d86f94e357f5d7e61e065da230e9cd720787429f61406d3ff4fc36ea3"
+    image: "ghcr.io/heyailu/vault@sha256:abcc01ab8cf8ad928e4255b3300d7b346c6018a1a773ea5d85bcac0e3b347360"
     memory: 2g
     env:
       - PORT: "8080"
@@ -75,6 +75,12 @@ containers:
       # and i/, and writes only under a/ and i/. It reaches nothing else, and opens no family data.
       - INBOUND_S3_ACCESS_KEY_ID
       - INBOUND_S3_SECRET_ACCESS_KEY
+      # The WhatsApp webhook (receive only). The app secret checks that each delivery came from Meta;
+      # the verify token answers Meta's setup handshake. A leak lets someone forge deliveries, which
+      # are only counted for now, or repeat the handshake. Neither opens family data, and the token
+      # for sending messages isn't given to the enclave.
+      - WHATSAPP_APP_SECRET
+      - WHATSAPP_VERIFY_TOKEN
     networks: [gateway-out, internal]
 
   # Chat, tasks and email processing. Reachable only through the gateway.
