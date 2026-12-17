@@ -47,7 +47,7 @@ networks:
 containers:
   # First, and the only container the outside world reaches (the shim's target).
   - name: gateway
-    image: "ghcr.io/heyailu/vault@sha256:ef109ff1a1cb65124860e6568a82d4b3f068a4564fb071bf5160fdf64952c4dc"
+    image: "ghcr.io/heyailu/vault@sha256:8ed95b4abfe31b0f85f06fd2c1b32c711720ccfc70c0d6dd09b383a902239290"
     memory: 2g
     env:
       - PORT: "8080"
@@ -67,6 +67,9 @@ containers:
       - INBOUND_DOMAIN: "inbox.heyailu.com"
       # Where the gateway keeps files, sealed (eu-west-2), and where SES writes forwarded email.
       - STORAGE_S3_BUCKET: "ailu-prod"
+      # Ailu's WhatsApp number, digits with the country code. Parents link theirs by sending it a
+      # code; linking is off without it.
+      - WHATSAPP_NUMBER: "15558294447"
     secrets:
       - VAULT_SIGNING_KEY      # Ed25519 key that signs access tokens
       - OPAQUE_SERVER_SETUP    # OPAQUE server key and OPRF seed; never stored in the database
@@ -77,9 +80,10 @@ containers:
       - STORAGE_S3_ACCESS_KEY_ID
       - STORAGE_S3_SECRET_ACCESS_KEY
       # The WhatsApp webhook (receive only). The app secret checks that each delivery came from Meta;
-      # the verify token answers Meta's setup handshake. A leak lets someone forge deliveries, which
-      # are only counted for now, or repeat the handshake. Neither opens family data, and the token
-      # for sending messages isn't given to the enclave.
+      # the verify token answers Meta's setup handshake. A leak lets someone forge deliveries: from a
+      # number of their choosing they could claim a link code (the parent still confirms its last
+      # four digits) or unlink that number, and so test whether a number is linked. Neither opens
+      # family data, and the token for sending messages isn't given to the enclave.
       - WHATSAPP_APP_SECRET
       - WHATSAPP_VERIFY_TOKEN
     networks: [gateway-out, internal]
