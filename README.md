@@ -60,8 +60,9 @@ Merging that pull request is the decision to release. After it merges:
    alongside the old one, and traffic switches once it's running. Tinfoil then marks the release
    "latest".
 
-The app checks the vault against the latest release. A new release becomes latest only once it's
-the version serving, so publishing one never makes the running vault fail verification.
+The app checks the vault against this repository's signed releases, and accepts one only while
+Tinfoil's signed confirmation of it is at most seven days old. So publishing a release never makes the
+running vault fail verification, and a replaced release can still pass for up to a week.
 
 The update uses a Tinfoil organisation admin key, stored as the `TINFOIL_ADMIN_KEY` secret of
 this repository's `production` environment. If the secret isn't set, the release is still published
