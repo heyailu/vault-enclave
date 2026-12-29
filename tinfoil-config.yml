@@ -49,6 +49,9 @@ containers:
   - name: gateway
     image: "ghcr.io/heyailu/vault@sha256:23d7df7d7ed8eb7c5e4484981085a963d4c8ee82a7fc19681d8aad951086dd45"
     memory: 2g
+    # Start it again if it crashes; Docker's default is to leave it down. A restarted gateway has
+    # forgotten every family's key until a parent opens the app, as after a release.
+    restart: always
     env:
       - PORT: "8080"
       # The gateway serves the app at app.heyailu.com. Passkeys are bound to the registrable domain,
@@ -92,6 +95,7 @@ containers:
   - name: core
     image: "ghcr.io/heyailu/core@sha256:7543f3d5f1b13d12408b7baef621fe007bf7bc83129ebd0b4bc8fe305d72f3ad"
     memory: 5g
+    restart: always
     env:
       - PORT: "8080"
       - GATEWAY_URL: "http://gateway:8789"
