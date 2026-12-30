@@ -39,7 +39,8 @@ networks:
       - inference.tinfoil.sh
       - api.tinfoil.sh                  # Tinfoil's public model price list, read daily
       # The operator's alert when Tinfoil runs out of credit: a fixed title and description, never
-      # family data or text from a request, a model or an error (heyailu/ailu, app/core/internal/alert).
+      # family data or text from a request, a model or an error. And a heartbeat with no content
+      # (heyailu/ailu, app/core/internal/alert).
       - api.incident.io
   # Closed: the gateway and the core reach each other here, and nothing else can.
   internal: {}
@@ -47,8 +48,19 @@ networks:
 containers:
   # First, and the only container the outside world reaches (the shim's target).
   - name: gateway
-    image: "ghcr.io/heyailu/vault@sha256:23d7df7d7ed8eb7c5e4484981085a963d4c8ee82a7fc19681d8aad951086dd45"
+    image: "ghcr.io/heyailu/vault@sha256:649048ee75359e0051ce024e3ffefcab159dfa558e36287e5dc330f67c479a75"
     memory: 2g
+    # Start it again if it crashes; Docker's default is to leave it down. A restarted gateway has
+    # forgotten every family's key until a parent opens the app, as after a release.
+    restart: always
+    # Whether it answers, and reaches its database. A release that never gets well fails, and the
+    # version before it keeps serving.
+    healthcheck:
+      test: ["CMD", "/gateway", "healthcheck"]
+      interval: 10s
+      timeout: 6s
+      retries: 3
+      start_period: 90s
     env:
       - PORT: "8080"
       # The gateway serves the app at app.heyailu.com. Passkeys are bound to the registrable domain,
@@ -90,18 +102,30 @@ containers:
 
   # Chat, tasks and email processing. Reachable only through the gateway.
   - name: core
-    image: "ghcr.io/heyailu/core@sha256:7543f3d5f1b13d12408b7baef621fe007bf7bc83129ebd0b4bc8fe305d72f3ad"
+    image: "ghcr.io/heyailu/core@sha256:af535697c8746e3087dee04b7212cbe19ba709f4e66406303313c0953807edb3"
     memory: 5g
+    restart: always
+    healthcheck:
+      test: ["CMD", "/core", "healthcheck"]
+      interval: 10s
+      timeout: 6s
+      retries: 3
+      start_period: 90s
     env:
       - PORT: "8080"
       - GATEWAY_URL: "http://gateway:8789"
       - DB_SCHEMA: "ailu_core"
       # Production's own incident.io HTTP alert source (staging has another); not a secret.
       - INCIDENT_IO_ALERT_SOURCE: "01M906R61ER1PCMSD6XF52KBCX"
+      # The incident.io heartbeat the core pings each minute while it and the gateway are well, with no
+      # content; incident.io alerts when the pings stop. Not a secret.
+      - INCIDENT_IO_HEARTBEAT_SOURCE: "01MB32YR6DNH2SJAG0HK65SWQ5"
     secrets:
       - CORE_DATABASE_URL      # the core's own database role, which can't read the gateway's tables
       - TINFOIL_API_KEY        # Tinfoil inference, billed per token; opens no family data
       - INCIDENT_IO_ALERT_TOKEN  # sends alerts to that one incident.io source; opens no family data
+      # Pings that one heartbeat. A leak lets someone fake pings, and so hide an outage; opens no family data.
+      - INCIDENT_IO_HEARTBEAT_TOKEN
     networks: [core-out, internal]
 
 shim:
