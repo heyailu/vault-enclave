@@ -53,6 +53,14 @@ containers:
     # Start it again if it crashes; Docker's default is to leave it down. A restarted gateway has
     # forgotten every family's key until a parent opens the app, as after a release.
     restart: always
+    # Whether it answers, and reaches its database. A release that never gets well fails, and the
+    # version before it keeps serving.
+    healthcheck:
+      test: ["CMD", "/gateway", "healthcheck"]
+      interval: 10s
+      timeout: 6s
+      retries: 3
+      start_period: 90s
     env:
       - PORT: "8080"
       # The gateway serves the app at app.heyailu.com. Passkeys are bound to the registrable domain,
@@ -97,6 +105,12 @@ containers:
     image: "ghcr.io/heyailu/core@sha256:7543f3d5f1b13d12408b7baef621fe007bf7bc83129ebd0b4bc8fe305d72f3ad"
     memory: 5g
     restart: always
+    healthcheck:
+      test: ["CMD", "/core", "healthcheck"]
+      interval: 10s
+      timeout: 6s
+      retries: 3
+      start_period: 90s
     env:
       - PORT: "8080"
       - GATEWAY_URL: "http://gateway:8789"
