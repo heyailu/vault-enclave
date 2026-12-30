@@ -48,7 +48,7 @@ networks:
 containers:
   # First, and the only container the outside world reaches (the shim's target).
   - name: gateway
-    image: "ghcr.io/heyailu/vault@sha256:23d7df7d7ed8eb7c5e4484981085a963d4c8ee82a7fc19681d8aad951086dd45"
+    image: "ghcr.io/heyailu/vault@sha256:649048ee75359e0051ce024e3ffefcab159dfa558e36287e5dc330f67c479a75"
     memory: 2g
     # Start it again if it crashes; Docker's default is to leave it down. A restarted gateway has
     # forgotten every family's key until a parent opens the app, as after a release.
@@ -102,7 +102,7 @@ containers:
 
   # Chat, tasks and email processing. Reachable only through the gateway.
   - name: core
-    image: "ghcr.io/heyailu/core@sha256:7543f3d5f1b13d12408b7baef621fe007bf7bc83129ebd0b4bc8fe305d72f3ad"
+    image: "ghcr.io/heyailu/core@sha256:af535697c8746e3087dee04b7212cbe19ba709f4e66406303313c0953807edb3"
     memory: 5g
     restart: always
     healthcheck:
