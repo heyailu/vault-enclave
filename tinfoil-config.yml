@@ -79,9 +79,6 @@ containers:
       - INBOUND_DOMAIN: "inbox.heyailu.com"
       # Where the gateway keeps files, sealed (eu-west-2), and where SES writes forwarded email.
       - STORAGE_S3_BUCKET: "ailu-prod"
-      # Ailu's WhatsApp number, digits with the country code. Parents link theirs by sending it a
-      # code; linking is off without it.
-      - WHATSAPP_NUMBER: "15558294447"
     secrets:
       - VAULT_SIGNING_KEY      # Ed25519 key that signs access tokens
       - OPAQUE_SERVER_SETUP    # OPAQUE server key and OPRF seed; never stored in the database
@@ -98,6 +95,11 @@ containers:
       # family data, and the token for sending messages isn't given to the enclave.
       - WHATSAPP_APP_SECRET
       - WHATSAPP_VERIFY_TOKEN
+      # Ailu's WhatsApp number, digits with the country code and no "+". Not a credential: every
+      # parent who links sees it in the app. It's kept here, not in env, only so that it isn't
+      # published in this repo for bots to find. Linking is off without it, and the gateway won't
+      # start if it's set but isn't a valid number.
+      - WHATSAPP_NUMBER
     networks: [gateway-out, internal]
 
   # Chat, tasks and email processing. Reachable only through the gateway.
