@@ -30,6 +30,10 @@ networks:
       # deletes. It also keeps attachments and forwarded email there, sealed for each family, under a/
       # and i/. Only ciphertext leaves the enclave for it.
       - ailu-prod.s3.eu-west-2.amazonaws.com
+      # Meta's Graph API, for the one WhatsApp message the gateway sends: a fixed reply confirming a
+      # parent's link, to the number that just messaged Ailu. It carries that number and the fixed
+      # text, nothing from the family's data.
+      - graph.facebook.com
   core-out:
     egress: allowlist
     allow:
@@ -48,7 +52,7 @@ networks:
 containers:
   # First, and the only container the outside world reaches (the shim's target).
   - name: gateway
-    image: "ghcr.io/heyailu/vault@sha256:1cf31d7322676102d76e5904c91bb0af3667548350a0ea9b9e5f5c8ce6bef789"
+    image: "ghcr.io/heyailu/vault@sha256:72df6cd496e3fe350cd7ff3c9d1dc49bce6d63fe449cd52d7553ed06f3ad7117"
     memory: 2g
     # Start it again if it crashes; Docker's default is to leave it down. A restarted gateway has
     # forgotten every family's key until a parent opens the app, as after a release.
@@ -79,6 +83,8 @@ containers:
       - INBOUND_DOMAIN: "inbox.heyailu.com"
       # Where the gateway keeps files, sealed (eu-west-2), and where SES writes forwarded email.
       - STORAGE_S3_BUCKET: "ailu-prod"
+      # Meta's id for Ailu's WhatsApp number (not the number), for sending. Not a secret.
+      - WHATSAPP_PHONE_NUMBER_ID: "1458008850736928"
     secrets:
       - VAULT_SIGNING_KEY      # Ed25519 key that signs access tokens
       - OPAQUE_SERVER_SETUP    # OPAQUE server key and OPRF seed; never stored in the database
@@ -88,11 +94,11 @@ containers:
       # and i/, and writes only under a/ and i/. It reaches nothing else, and opens no family data.
       - STORAGE_S3_ACCESS_KEY_ID
       - STORAGE_S3_SECRET_ACCESS_KEY
-      # The WhatsApp webhook (receive only). The app secret checks that each delivery came from Meta;
+      # The WhatsApp webhook. The app secret checks that each delivery came from Meta;
       # the verify token answers Meta's setup handshake. A leak lets someone forge deliveries: from a
       # number of their choosing they could claim a link code (the parent still confirms its last
       # four digits) or unlink that number, and so test whether a number is linked. Neither opens
-      # family data, and the token for sending messages isn't given to the enclave.
+      # family data.
       - WHATSAPP_APP_SECRET
       - WHATSAPP_VERIFY_TOKEN
       # Ailu's WhatsApp number, digits with the country code and no "+". Not a credential: every
@@ -100,6 +106,11 @@ containers:
       # published in this repo for bots to find. Linking is off without it, and the gateway won't
       # start if it's set but isn't a valid number.
       - WHATSAPP_NUMBER
+      # The access token of the Meta system user that sends for Ailu, with whatsapp_business_messaging
+      # (Meta also adds whatsapp_business_management to every token for this app, which can't be
+      # removed). It opens no family data, but lets its holder send WhatsApp messages as Ailu and
+      # manage Ailu's WhatsApp account, so it stays in the enclave. Needs WHATSAPP_PHONE_NUMBER_ID.
+      - WHATSAPP_ACCESS_TOKEN
     networks: [gateway-out, internal]
 
   # Chat, tasks and email processing. Reachable only through the gateway.
