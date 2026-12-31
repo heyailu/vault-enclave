@@ -38,9 +38,9 @@ networks:
       - router-0.tinfoil.sh             # Tinfoil inference routers (the core verifies the one it uses)
       - inference.tinfoil.sh
       - api.tinfoil.sh                  # Tinfoil's public model price list, read daily
-      # The operator's alert when Tinfoil runs out of credit: a fixed title and description, never
-      # family data or text from a request, a model or an error. And a heartbeat with no content
-      # (heyailu/ailu, app/core/internal/alert).
+      # The operator's alerts, when Tinfoil runs out of credit or chat or email often goes wrong: a
+      # fixed title and description each, never family data, a count, or text from a request, a model
+      # or an error. And a heartbeat with no content (heyailu/ailu, app/core/internal/alert).
       - api.incident.io
   # Closed: the gateway and the core reach each other here, and nothing else can.
   internal: {}
@@ -48,7 +48,7 @@ networks:
 containers:
   # First, and the only container the outside world reaches (the shim's target).
   - name: gateway
-    image: "ghcr.io/heyailu/vault@sha256:649048ee75359e0051ce024e3ffefcab159dfa558e36287e5dc330f67c479a75"
+    image: "ghcr.io/heyailu/vault@sha256:8f16a1c087de4331abe9e4829eb4eb3057044a1b20e675db59d3269961c92863"
     memory: 2g
     # Start it again if it crashes; Docker's default is to leave it down. A restarted gateway has
     # forgotten every family's key until a parent opens the app, as after a release.
@@ -104,7 +104,7 @@ containers:
 
   # Chat, tasks and email processing. Reachable only through the gateway.
   - name: core
-    image: "ghcr.io/heyailu/core@sha256:af535697c8746e3087dee04b7212cbe19ba709f4e66406303313c0953807edb3"
+    image: "ghcr.io/heyailu/core@sha256:022becba63d718acb0bffe15fddbb706c981bd2ca29981ab923917245795bb06"
     memory: 5g
     restart: always
     healthcheck:
